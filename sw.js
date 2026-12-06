@@ -1,4 +1,4 @@
-const V = 'pos-v1.0.1';
+const V = 'pos-v1.0.2';
 const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'core.js', 'license.js', 'ui.js', 'pos.js', 'catalog.js', 'reports.js', 'settings.js', 'main.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/Cairo-Regular.ttf', 'fonts/Cairo-Bold.ttf', 'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
