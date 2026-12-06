@@ -121,6 +121,106 @@ tbody tr:hover{background:#f8fafc}
   #printArea{display:block!important}
   body{background:#fff}
 }
-@media(max-width:1000px){.pos{grid-template-columns:1fr;height:auto}.cart{min-height:420px}.nav{width:150px}}
+@media(max-width:1000px){.pos{grid-template-columns:1fr;height:auto}.nav{width:160px}}
 
 .pcard .br{font-size:12px;color:var(--muted)}
+
+/* ================= الموبايل والتابلت ================= */
+.cart-x,.cart-back,.cartbar,.ver-top,.lb-short{display:none}
+@media(max-width:860px){
+  :root{--bnav:62px}
+  /* الهيدر */
+  .top{height:50px;padding:6px 10px;position:sticky;top:0;z-index:39}
+  .brand{font-size:15px;gap:6px;min-width:0}
+  .brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;display:block}
+  .brand img{height:28px;max-width:64px}
+  .top-r{gap:8px}
+  .userb{display:none}
+  .badge-sync{font-size:11px;padding:2px 8px}
+  .ver-top{display:inline;font-size:11px;opacity:.85}
+  /* القائمة بقت شريط تحت */
+  .shell{display:block;height:auto}
+  .nav{position:fixed;left:0;right:0;bottom:0;width:auto;z-index:40;flex-direction:row;align-items:stretch;gap:2px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-left:0;
+    overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;box-shadow:0 -3px 12px rgba(15,23,42,.08)}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{flex:0 0 auto;white-space:nowrap;padding:9px 7px;font-size:12px;text-align:center;border-right:0;border-bottom:3px solid transparent;border-radius:9px}
+  .nav button.on{border-right-color:transparent;border-bottom-color:var(--pri)}
+  .nav .sp,.nav .ver{display:none}
+  .lb-short{display:inline}.lb-full{display:none}
+  /* المساحة */
+  .view{padding:10px 10px calc(var(--bnav) + 26px)}
+  body[data-view="pos"] .view{padding-bottom:calc(var(--bnav) + 82px)}
+  h2{font-size:17px;margin-bottom:10px}
+  h3{font-size:14px}
+  .card{padding:12px}
+  .row{grid-template-columns:1fr 1fr;gap:10px}
+  /* خانة البحث بتاخد سطر كامل لوحدها */
+  .view .flex > input.grow{flex:1 1 100%;max-width:100%!important}
+  .view .flex > label{margin:0}
+  .stats{grid-template-columns:1fr 1fr;gap:8px}
+  .stat b{font-size:18px}
+  /* أزرار وحقول أكبر للمس */
+  button,input,select,textarea{font-size:16px}
+  .btn{padding:11px 16px;font-size:15px}
+  .btn.small{padding:9px 13px;font-size:14px}
+  .qbtn{width:38px;height:38px;font-size:18px}
+  .x{font-size:26px;padding:0 6px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;padding:8px 14px}
+  /* الجداول بتتمرر أفقي */
+  .tablewrap{max-height:none;-webkit-overflow-scrolling:touch}
+  table{font-size:13px}
+  th,td{padding:7px 6px}
+  /* النوافذ بقت شيت من تحت */
+  .mback{align-items:flex-end;padding:0}
+  .modal,.modal.wide,.modal.xl{width:100%;max-width:100%;max-height:92vh;border-radius:18px 18px 0 0}
+  .mh{padding:10px 14px;font-size:16px}
+  .mb{padding:12px 14px}
+  .mf{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .mf .btn{flex:1}
+  /* التنبيهات */
+  #toasts{left:8px;right:8px;bottom:calc(var(--bnav) + 76px)}
+  .toast{max-width:none}
+  /* الدخول والتجهيز */
+  .fullscreen{align-items:flex-start;padding:10px}
+  .login{padding:18px;border-radius:14px}
+  .login h1{font-size:19px}
+  /* نقطة البيع */
+  .pos{display:block;height:auto}
+  .pos-search{gap:6px;margin-bottom:6px}
+  .pos-search input{font-size:16px;padding:11px 12px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));overflow:visible;gap:8px}
+  .pcard{min-height:88px;padding:9px}
+  .cart{position:fixed;left:0;right:0;bottom:0;z-index:45;max-height:88vh;border-radius:18px 18px 0 0;
+    border:0;box-shadow:0 -10px 34px rgba(15,23,42,.28);transform:translateY(105%);transition:transform .22s ease;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .pos.cart-open .cart{transform:none}
+  .cart-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:44}
+  .pos.cart-open .cart-back{display:block}
+  .cart-x{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:none;background:#f1f5f9;border-radius:10px;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;flex:none}
+  .cart-h{padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+  .cart-h .flex{flex-wrap:nowrap;min-width:0;flex:1}
+  .cart-h .flex .btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+  .cart-h .flex select{flex:none}
+  .cart-l{max-height:52vh}
+  .cline{padding:10px}
+  .cline input{width:64px;font-size:16px}
+  .cline select{font-size:15px}
+  .cart-f{padding:10px}
+  .btns{grid-template-columns:1fr 1fr}
+  .sumr.tot{font-size:20px}
+  .paybtns{grid-template-columns:1fr 1fr}
+  .row3{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .cartbar{display:flex;position:fixed;left:0;right:0;bottom:var(--bnav);z-index:38;align-items:center;gap:10px;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--pri);color:#fff;cursor:pointer;
+    box-shadow:0 -3px 12px rgba(15,23,42,.18)}
+  .cartbar .cb-n{font-size:13px;opacity:.92}
+  .cartbar .cb-t{margin-right:auto;font-size:18px;font-weight:800}
+  .cartbar .cb-go{font-size:13px;background:rgba(255,255,255,.18);padding:6px 12px;border-radius:99px}
+}
+@media(max-width:430px){
+  .row{grid-template-columns:1fr}
+  .row3{grid-template-columns:1fr 1fr 1fr}
+}
