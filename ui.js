@@ -135,7 +135,8 @@ function showSetup() {
   <div class="row">${fld('اسم المدير *', inp('su_an', ''))}${fld('اسم الدخول *', inp('su_au', '', 'text', 'placeholder="admin" dir="ltr"'))}${fld('كلمة السر * (4 أحرف على الأقل)', inp('su_ap', '', 'password'))}</div>
   <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="su_demo" style="width:auto"> تحميل بيانات تجريبية (منتجات عدد وأدوات وعملاء) للتجربة والعرض</label>
   <div id="su_err" class="danger-t" style="min-height:22px;margin-top:6px"></div>
-  <button class="btn big" style="width:100%" id="su_go">ابدأ الاستخدام</button></div>`);
+  <button class="btn big" style="width:100%" id="su_go">ابدأ الاستخدام</button>
+  <p class="muted" style="font-size:12px;margin:10px 0 0;text-align:center">الشاشة دي بتظهر مرة واحدة بس. لو رجعت تظهر بعد ما تدوس "ابدأ الاستخدام"، يبقى المتصفح مش بيحفظ بيانات الموقع: تأكد إنك مش بتفتح اللينك في نافذة تصفح خفي (Incognito) أو نافذة ضيف، وإن إعدادات Chrome مش بتمسح بيانات المواقع عند الإغلاق.</p></div>`);
   $('#su_logo', f).onchange = async e => { if (e.target.files[0]) { try { logo = await UI.resizeImage(e.target.files[0], 300); } catch (x) { $('#su_err').textContent = 'الصورة غير صالحة'; } } };
   $('#su_go', f).onclick = async () => {
     const v = id => $('#' + id, f).value.trim(); const err = m => { $('#su_err').textContent = m; };
@@ -147,9 +148,14 @@ function showSetup() {
     const st = Object.assign({}, DEFAULT_SETTINGS, { name: v('su_name'), phone: v('su_phone'), address: v('su_addr'), taxNo: v('su_tax'), cur: v('su_cur') || 'ج.م', header: v('su_head'), logo });
     try {
       await Store.write([{ coll: 'settings', d: st }, { coll: 'users', d: user }]);
+      /* نتأكد إن السجلات اتقرأت تاني من قاعدة البيانات، مش بس اتحفظت في الذاكرة */
+      if (!(await Store.verify(['settings/main', 'users/' + user.id]))) throw new Error('البيانات ما اتسجلتش على الجهاز');
       CUR_USER = user;
       if ($('#su_demo', f).checked) await loadDemo(); sessionStorage.setItem('pos-user', user.id); closeFull(); enterApp();
-    } catch (e) { err('تعذر الحفظ: ' + e.message); $('#su_go').disabled = false; }
+    } catch (e) {
+      err('تعذر الحفظ: ' + ((e && e.message) || e) + '. جرّب تفتح البرنامج في نافذة عادية (مش تصفح خفي)، وتأكد إن المتصفح مسموح له يحفظ بيانات المواقع.');
+      $('#su_go').disabled = false;
+    }
   };
 }
 
