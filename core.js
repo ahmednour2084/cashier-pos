@@ -1,6 +1,6 @@
 'use strict';
 /* ====== أدوات عامة ====== */
-const APP_VER = '1.0.1';
+const APP_VER = '1.0.2';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
