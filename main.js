@@ -20,6 +20,11 @@ async function boot2() {
     if (!Store.meta.dev) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; await Store.setMeta('dev', A[Math.floor(Math.random() * A.length)] + A[Math.floor(Math.random() * A.length)]); }
     if (!Store.meta.iid) { const h = () => Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, 'X'); await Store.setMeta('iid', h() + '-' + h() + '-' + h()); }
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+    /* لو قاعدة البيانات رجعت فاضية وفي نسخة تجهيز محفوظة، نرجّعها بدل ما نعرض شاشة التجهيز تاني */
+    if (!Store.list('users').length) {
+      const o = readSetupSnapshot();
+      if (o) { try { await Store.write([{ coll: 'settings', d: o.settings }, { coll: 'users', d: o.user }]); } catch (e) { console.error(e); } }
+    }
     Store.on(() => App.refreshSoon());
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
     await boot2();
