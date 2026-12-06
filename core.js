@@ -1,6 +1,6 @@
 'use strict';
 /* ====== أدوات عامة ====== */
-const APP_VER = '1.0.0';
+const APP_VER = '1.0.1';
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -62,17 +62,32 @@ const Store = {
       recs.push({ k: o.coll + '/' + id, coll: o.coll, id, d: JSON.parse(JSON.stringify(o.d)), u, del: o.del ? 1 : 0, dirty: LOCAL_ONLY.has(o.coll) ? 0 : 1 });
     });
     return new Promise((res, rej) => {
-      const tx = this.db.transaction(['docs', 'meta'], 'readwrite');
+      /* durability: strict = المتصفح يستنى الكتابة تتحفظ على القرص فعلاً قبل ما يقول تم.
+         من غيرها Chrome بيعتبر الكتابة "خفيفة" وممكن تضيع لو الجهاز اتقفل فجأة. */
+      let tx;
+      try { tx = this.db.transaction(['docs', 'meta'], 'readwrite', { durability: 'strict' }); }
+      catch (e) { tx = this.db.transaction(['docs', 'meta'], 'readwrite'); }
       const ds = tx.objectStore('docs'), ms = tx.objectStore('meta');
       recs.forEach(r => ds.put(r));
       Object.keys(metaOps || {}).forEach(k => ms.put({ k, v: metaOps[k] }));
       tx.oncomplete = () => {
         recs.forEach(r => this._set(r));
         Object.keys(metaOps || {}).forEach(k => { this.meta[k] = metaOps[k]; });
+        if (recs.some(r => (r.coll === 'settings' || r.coll === 'users') && !r.del)) setupSnapshot();
         this.ver++; this.emit(); Sync.kick();
         res(recs.map(r => r.d));
       };
       tx.onerror = tx.onabort = () => rej(tx.error || new Error('write failed'));
+    });
+  },
+  /* يتأكد إن السجلات فعلاً اتقرأت تاني من قاعدة البيانات (مش بس من الذاكرة) */
+  verify(keys) {
+    return new Promise(res => {
+      let tx; try { tx = this.db.transaction('docs', 'readonly'); } catch (e) { return res(false); }
+      const ds = tx.objectStore('docs'); const out = {};
+      keys.forEach(k => { try { const q = ds.get(k); q.onsuccess = () => { out[k] = !!q.result; }; q.onerror = () => { out[k] = false; }; } catch (e) { out[k] = false; } });
+      tx.oncomplete = () => res(keys.every(k => out[k]));
+      tx.onerror = tx.onabort = () => res(false);
     });
   },
   put(coll, d) { return this.write([{ coll, d }]).then(a => a[0]); },
@@ -108,6 +123,27 @@ const Store = {
   emit() { this.listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } }); },
   on(f) { this.listeners.push(f); }
 };
+
+/* ====== نسخة أمان من بيانات التجهيز ====== */
+/* بنحفظ بيانات المحل وحساب المدير في localStorage كمان، لأن localStorage بيتكتب على القرص فوراً.
+   لو IndexedDB رجع فاضي (تنظيف بيانات، إغلاق مفاجئ، أو كتابة ضاعت) بنرجّع التجهيز تلقائياً
+   بدل ما المستخدم يلاقي شاشة التجهيز كل مرة ويعيد كتابة كل حاجة. */
+const SETUP_KEY = 'pos-setup-v1';
+function setupSnapshot() {
+  try {
+    const s = Store.get('settings', 'main');
+    const u = Store.list('users').filter(x => x.role === 'admin')[0];
+    if (!s || !u) return;
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ at: Date.now(), settings: s, user: u }));
+  } catch (e) { }
+}
+function readSetupSnapshot() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null');
+    if (!o || !o.settings || !o.user || !o.user.id || !o.user.hash) return null;
+    return o;
+  } catch (e) { return null; }
+}
 
 /* ====== الإعدادات (محايدة، أي محل يقدر يستخدمها) ====== */
 const DEFAULT_SETTINGS = {
