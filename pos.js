@@ -2,6 +2,9 @@
 /* ====== نقطة البيع ====== */
 const POS = {
   cart: null, q: '', cat: '', results: [],
+  /* على الموبايل مبنفتحش الكيبورد تلقائياً عشان ما يغطيش الشاشة */
+  coarse: !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches),
+  focusQ() { const q = $('#posq'); if (q && !this.coarse) q.focus(); },
   newCart() { return { lines: [], cid: '', lvl: 'r', dv: 0, dt: 'a', note: '' }; },
   load() { try { const c = JSON.parse(localStorage.getItem('pos-cart') || 'null'); if (c && Array.isArray(c.lines)) return c; } catch (e) { } return this.newCart(); },
   save() { try { localStorage.setItem('pos-cart', JSON.stringify(this.cart)); } catch (e) { } },
@@ -32,15 +35,15 @@ const POS = {
   flash(key) { const el = $('[data-line="' + key + '"]'); if (el) { el.scrollIntoView({ block: 'nearest' }); el.style.background = '#eff6ff'; setTimeout(() => { el.style.background = ''; }, 500); } },
   render(el) {
     this.cart = this.cart || this.load();
-    el.innerHTML = `<div class="pos"><div class="pos-l"><div class="pos-search"><input id="posq" type="text" placeholder="ابحث بالاسم أو الماركة أو المقاس أو امسح الباركود... (F2)" autocomplete="off" autofocus><button class="btn ghost" data-act="posClear" title="مسح البحث">مسح</button></div><div class="chips" id="poschips"></div><div class="grid" id="posgrid"></div></div>
-    <div class="cart"><div class="cart-h"><div class="flex"><button class="btn ghost small grow" data-act="posCust" id="custBtn">عميل: نقدي</button><select id="lvlSel" title="مستوى السعر" style="width:auto"><option value="r">قطاعي</option><option value="w">جملة</option></select></div></div>
+    el.innerHTML = `<div class="pos"><div class="pos-l"><div class="pos-search"><input id="posq" type="text" placeholder="ابحث بالاسم أو الماركة أو المقاس أو امسح الباركود... (F2)" autocomplete="off" enterkeyhint="search"><button class="btn ghost" data-act="posClear" title="مسح البحث">مسح</button></div><div class="chips" id="poschips"></div><div class="grid" id="posgrid"></div></div>
+    <div class="cart" id="poscart"><div class="cart-h"><div class="flex grow"><button class="btn ghost small grow" data-act="posCust" id="custBtn">عميل: نقدي</button><select id="lvlSel" title="مستوى السعر" style="width:auto"><option value="r">قطاعي</option><option value="w">جملة</option></select></div><button class="cart-x" data-act="posCartClose" title="إغلاق الفاتورة">&times;</button></div>
     <div class="cart-l" id="cartl"></div>
-    <div class="cart-f"><div id="cartsum"></div><div class="btns"><button class="btn ghost small" data-act="posDisc">خصم</button><button class="btn ghost small" data-act="posHold">تعليق</button><button class="btn ghost small" data-act="posHeld" id="heldBtn">المعلّقة</button><button class="btn ghost small" data-act="posNote">ملاحظة</button><button class="btn danger small" data-act="posCancel" style="grid-column:span 2">إلغاء الفاتورة</button></div><button class="btn ok big" style="width:100%" data-act="posPay" id="payBtn">الدفع (F9)</button></div></div></div>`;
+    <div class="cart-f"><div id="cartsum"></div><div class="btns"><button class="btn ghost small" data-act="posDisc">خصم</button><button class="btn ghost small" data-act="posHold">تعليق</button><button class="btn ghost small" data-act="posHeld" id="heldBtn">المعلّقة</button><button class="btn ghost small" data-act="posNote">ملاحظة</button><button class="btn danger small" data-act="posCancel" style="grid-column:span 2">إلغاء الفاتورة</button></div><button class="btn ok big" style="width:100%" data-act="posPay" id="payBtn">الدفع (F9)</button></div></div><div class="cart-back" data-act="posCartClose"></div><div class="cartbar" data-act="posCartOpen"><span class="cb-n"><b id="cbarN">0</b> صنف</span><span class="cb-t" id="cbarT">0</span><span class="cb-go">عرض الفاتورة &lsaquo;</span></div></div>`;
     const q = $('#posq'); q.value = this.q;
     q.oninput = () => { this.q = q.value; this.renderGrid(); };
     q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); this.enter(); } };
     $('#lvlSel').value = this.cart.lvl; $('#lvlSel').onchange = e => this.setLevel(e.target.value);
-    this.renderChips(); this.renderGrid(); this.renderCart(); q.focus();
+    this.renderChips(); this.renderGrid(); this.renderCart(); this.focusQ();
   },
   onData() { if (App.cur === 'pos') { this.renderChips(); this.renderGrid(); this.renderCart(); } },
   setLevel(lvl) {
@@ -95,6 +98,7 @@ const POS = {
     $('#cartsum').innerHTML = `<div class="sumr"><span>عدد البنود</span><b>${fq(t.items)}</b></div><div class="sumr"><span>المجموع</span><b>${fmt(t.sub)}</b></div>${t.disc ? `<div class="sumr"><span>خصم</span><b>- ${fmt(t.disc)}</b></div>` : ''}${t.tax && S().showTaxLine ? `<div class="sumr muted"><span>منها ضريبة ${S().taxRate}%</span><span>${fmt(t.tax)}</span></div>` : ''}<div class="sumr tot"><span>الإجمالي</span><span>${money(t.total)}</span></div>`;
     $('#payBtn').disabled = !c.lines.length;
     const held = Store.list('held').length; $('#heldBtn').textContent = 'المعلّقة' + (held ? ' (' + held + ')' : '');
+    const cbN = $('#cbarN'), cbT = $('#cbarT'); if (cbN) cbN.textContent = c.lines.length; if (cbT) cbT.textContent = money(t.total);
   },
   line(k) { return this.cart.lines.find(l => l.key === k); },
   changeUnit(l, uname) {
@@ -108,7 +112,7 @@ const POS = {
     const m = UI.modal({
       title: 'الدفع', noFocus: true, body: `<div class="paybig" id="pyTot">${money(t.total)}</div>
       <div class="paybtns"><button class="btn ghost" data-pm="cash">نقدي بالكامل</button><button class="btn ghost" data-pm="card">بطاقة</button><button class="btn ghost" data-pm="wallet">محفظة</button><button class="btn ghost" data-pm="credit">آجل</button></div>
-      <div class="row" style="grid-template-columns:repeat(3,1fr)">${fld('نقدي (المستلم)', '<input id="pyCash" type="number" step="any" min="0" inputmode="decimal">')}${fld('بطاقة', '<input id="pyCard" type="number" step="any" min="0" inputmode="decimal">')}${fld('محفظة إلكترونية', '<input id="pyWal" type="number" step="any" min="0" inputmode="decimal">')}</div>
+      <div class="row row3">${fld('نقدي (المستلم)', '<input id="pyCash" type="number" step="any" min="0" inputmode="decimal">')}${fld('بطاقة', '<input id="pyCard" type="number" step="any" min="0" inputmode="decimal">')}${fld('محفظة إلكترونية', '<input id="pyWal" type="number" step="any" min="0" inputmode="decimal">')}</div>
       <div class="flex mt" id="pyQuick">${[20, 50, 100, 200, 500].map(v => `<button class="btn ghost small" data-q="${v}">${v}</button>`).join('')}</div>
       <div class="stats mt" style="margin-bottom:0"><div class="stat ok"><b id="pyChg">0</b><span>الباقي للعميل</span></div><div class="stat danger"><b id="pyDebt">0</b><span>متبقي على العميل (آجل)</span></div></div>
       <div id="pyCust" class="hint" style="display:none"></div>
@@ -179,7 +183,7 @@ const POS = {
     ops.push(logOp('sale', 'فاتورة ' + sale.no + ' بإجمالي ' + fmt(sale.total)));
     await Store.write(ops, { [nn.key]: nn.n });
     this.cart = this.newCart(); this.save(); this.q = '';
-    if (App.cur === 'pos') { $('#lvlSel').value = 'r'; $('#posq').value = ''; this.renderGrid(); this.renderCart(); $('#posq').focus(); }
+    if (App.cur === 'pos') { $('#lvlSel').value = 'r'; $('#posq').value = ''; this.renderGrid(); this.renderCart(); ACT.posCartClose(); this.focusQ(); }
     UI.toast('تم حفظ الفاتورة ' + sale.no, 'ok');
     if (S().autoPrint) UI.printHTML(receiptHTML(sale, S().paper), S().paper); else Sales.showReceipt(sale);
   },
@@ -203,11 +207,13 @@ const POS = {
 App.views.pos = POS;
 
 Object.assign(ACT, {
-  posClear() { POS.q = ''; $('#posq').value = ''; POS.cat = ''; POS.renderChips(); POS.renderGrid(); $('#posq').focus(); },
-  posCat(a) { POS.cat = a.dataset.id; POS.renderChips(); POS.renderGrid(); $('#posq').focus(); },
-  posAdd(a) { const p = Store.get('products', a.dataset.id); if (p) POS.add(p, null, 1); $('#posq').focus(); },
+  posClear() { POS.q = ''; $('#posq').value = ''; POS.cat = ''; POS.renderChips(); POS.renderGrid(); POS.focusQ(); },
+  posCat(a) { POS.cat = a.dataset.id; POS.renderChips(); POS.renderGrid(); POS.focusQ(); },
+  posAdd(a) { const p = Store.get('products', a.dataset.id); if (p) POS.add(p, null, 1); POS.focusQ(); },
   posCust() { POS.pickCustomer(); },
   posPay() { POS.pay(); },
+  posCartOpen() { const p = $('.pos'); if (p) p.classList.add('cart-open'); },
+  posCartClose() { const p = $('.pos'); if (p) p.classList.remove('cart-open'); },
   lQ(a) { const l = POS.line(a.dataset.k); if (!l) return; const nq = r3(Math.max(0, l.q + Number(a.dataset.d))); if (nq <= 0) { POS.cart.lines = POS.cart.lines.filter(x => x !== l); } else { l.q = nq; } POS.save(); POS.renderCart(); },
   lRm(a) { POS.cart.lines = POS.cart.lines.filter(x => x.key !== a.dataset.k); POS.save(); POS.renderCart(); },
   lDisc(a) { const l = POS.line(a.dataset.k); discountDialog('خصم على البند', l.dv, l.dt, (v, t) => { l.dv = v; l.dt = t; POS.save(); POS.renderCart(); }); },
