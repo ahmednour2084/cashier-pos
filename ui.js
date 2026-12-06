@@ -99,12 +99,17 @@ const App = {
   views: {}, cur: null, hist: null,
   nav: [['pos', 'نقطة البيع'], ['products', 'المنتجات والمخزون'], ['customers', 'العملاء والديون'], ['suppliers', 'الموردون والمشتريات'], ['sales', 'الفواتير والضمان'], ['drawer', 'الخزنة والمصروفات'], ['reports', 'التقارير'], ['settings', 'الإعدادات']],
   allowed(v) { const m = { products: 'viewAny', customers: 'viewAny', suppliers: 'purchases', drawer: 'drawer', reports: 'reports', settings: 'settings' }; const p = m[v]; return !p || p === 'viewAny' || can(p); },
+  /* أسماء مختصرة للشريط السفلي على الموبايل */
+  short: { pos: 'بيع', products: 'منتجات', customers: 'عملاء', suppliers: 'موردين', sales: 'فواتير', drawer: 'خزنة', reports: 'تقارير', settings: 'إعدادات' },
   buildNav() {
-    $('#nav').innerHTML = this.nav.filter(n => this.allowed(n[0])).map(n => `<button data-nav="${n[0]}" class="${this.cur === n[0] ? 'on' : ''}">${n[1]}</button>`).join('') + '<div class="sp"></div>' + `<div class="muted" style="font-size:11px;padding:6px 10px">الإصدار ${APP_VER}</div>`;
+    $('#nav').innerHTML = this.nav.filter(n => this.allowed(n[0])).map(n => `<button data-nav="${n[0]}" class="${this.cur === n[0] ? 'on' : ''}"><span class="lb-full">${n[1]}</span><span class="lb-short">${this.short[n[0]] || n[1]}</span></button>`).join('') + '<div class="sp"></div>' + `<div class="ver muted" style="font-size:11px;padding:6px 10px">الإصدار ${APP_VER}</div>`;
+    const tv = $('#topVer'); if (tv) tv.textContent = 'v' + APP_VER;
+    /* على الموبايل: نخلي زر الشاشة الحالية ظاهر في الشريط */
+    const on = $('#nav button.on'); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { } }
   },
   go(v) {
     if (!this.allowed(v)) { UI.toast('مفيش صلاحية للشاشة دي', 'err'); return; }
-    this.cur = v; this.buildNav(); const el = $('#view'); el.innerHTML = ''; this.views[v].render(el);
+    this.cur = v; document.body.dataset.view = v; this.buildNav(); const el = $('#view'); el.innerHTML = ''; this.views[v].render(el);
   },
   refreshSoon() { clearTimeout(this._rt); this._rt = setTimeout(() => { const v = this.views[this.cur]; if (v && v.onData && !UI.stack.length) v.onData(); }, 250); }
 };
@@ -175,7 +180,7 @@ function showLogin() {
   };
   $('#lg_go', f).onclick = go; $('#lg_p', f).onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-function lockApp() { sessionStorage.removeItem('pos-user'); CUR_USER = null; $('#app').hidden = true; UI.stack.slice().forEach(m => m.close()); showLogin(); }
+function lockApp() { sessionStorage.removeItem('pos-user'); CUR_USER = null; delete document.body.dataset.view; $('#app').hidden = true; UI.stack.slice().forEach(m => m.close()); showLogin(); }
 
 function showLicenseGate(st) {
   const P = window.PRODUCT;
